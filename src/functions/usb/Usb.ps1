@@ -53,6 +53,8 @@ function Get-TKDownload {
     $http = Get-TKHttp
     $resp = $http.GetAsync($Url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
     if (-not $resp.IsSuccessStatusCode) { $code = [int]$resp.StatusCode; $resp.Dispose(); throw "HTTP $code sur $Url" }
+    $ctype = "$($resp.Content.Headers.ContentType.MediaType)"
+    if ($ctype -match 'text/html') { $resp.Dispose(); throw "Le lien renvoie une page web, pas un fichier : $Url" }
     $total = $resp.Content.Headers.ContentLength
     $in = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
     $tmp = "$OutFile.part"

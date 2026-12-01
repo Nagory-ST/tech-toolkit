@@ -62,6 +62,10 @@
     {
       "key": "memtest",
       "class": "memtest"
+    },
+    {
+      "key": "strelec",
+      "class": "rescue"
     }
   ],
   "menu_alias": [
@@ -88,6 +92,10 @@
     {
       "image": "/ISO/Antivirus/krd.iso",
       "alias": "Kaspersky Rescue Disk  -  2e avis"
+    },
+    {
+      "image": "/ISO/Rescue/strelec.iso",
+      "alias": "WinPE Sergei Strelec  -  Dépannage avancé"
     }
   ],
   "menu_tip": {
