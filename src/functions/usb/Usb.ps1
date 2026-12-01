@@ -211,7 +211,11 @@ function Install-TKUsbComponent {
         $html = (Get-TKHttp).GetStringAsync($C.source.page).GetAwaiter().GetResult()
         $m = [regex]::Match($html, $C.source.pattern)
         if (-not $m.Success) { throw "Lien introuvable sur $($C.source.page) (la page a peut-être changé)" }
-        $url = $m.Value; $name = Split-Path $url -Leaf
+        $url = [System.Net.WebUtility]::HtmlDecode($m.Value)
+        if ($url -notmatch '^https?://') { $url = ([uri]::new([uri]$C.source.page, $url)).AbsoluteUri }
+        # Certains sites imposent un compte a rebours avant d'accepter le lien a jeton
+        if ($C.source.delaySec) { Set-TKStatus "$($C.name) : attente de $($C.source.delaySec) s imposée par le site..."; Start-Sleep -Seconds ([int]$C.source.delaySec) }
+        $name = Split-Path ($url -replace '\?.*$', '') -Leaf
         $v = [regex]::Match($name, '\d+(\.\d+)+'); if ($v.Success) { $ver = $v.Value }
     }
     $isZip = [bool]$C.extract -or ($name -match '\.zip$')

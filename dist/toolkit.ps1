@@ -369,7 +369,7 @@ $sync.configs.tweaks = @'
 $sync.configs.usb = @'
 [
   {"id": "iso_hirens", "group": "ISO de d\u00e9marrage", "name": "Hiren's BootCD PE", "sizeMB": 3100, "default": true, "target": "ventoy", "dest": "ISO\\Rescue\\HirensBootCDPE.iso", "source": {"type": "url", "url": "https://www.hirensbootcd.org/files/HBCD_PE_x64.iso"}},
-  {"id": "iso_strelec", "group": "ISO de d\u00e9marrage", "name": "WinPE Sergei Strelec (page)", "sizeMB": 0, "default": false, "target": "ventoy", "dest": "ISO\\Rescue\\strelec.iso", "note": "Page Le Crabe Info avec compte \u00e0 rebours et lien \u00e0 usage unique : t\u00e9l\u00e9chargement manuel (~3,5 Go). Renomme l'ISO strelec.iso.", "source": {"type": "page", "url": "https://lecrabeinfo.net/telecharger/winpe-sergei-strelec/"}},
+  {"id": "iso_strelec", "group": "ISO de d\u00e9marrage", "name": "WinPE Sergei Strelec", "sizeMB": 3550, "default": false, "target": "ventoy", "dest": "ISO\\Rescue\\strelec.iso", "note": "Via Le Crabe Info : l'outil lit le lien \u00e0 jeton de la page de t\u00e9l\u00e9chargement, attend le compte \u00e0 rebours puis t\u00e9l\u00e9charge l'ISO (~3,5 Go).", "source": {"type": "scrape", "page": "https://lecrabeinfo.net/telecharger/winpe-sergei-strelec/go/?arch=x86_64&dt=internalDownload", "pattern": "https://lecrabeinfo\\.net/telecharger/winpe-sergei-strelec/go/\\?arch=x86_64&(amp;)?dl_token=[0-9a-f]+", "delaySec": 11}},
   {"id": "iso_sysrescue", "group": "ISO de d\u00e9marrage", "name": "SystemRescue", "sizeMB": 1400, "default": true, "target": "ventoy", "dest": "ISO\\Rescue\\systemrescue.iso", "source": {"type": "scrape", "page": "https://www.system-rescue.org/Download/", "pattern": "https://fastly-cdn\\.system-rescue\\.org/releases/[\\d\\.]+/systemrescue-[\\d\\.]+-amd64\\.iso"}},
   {"id": "iso_rescuezilla", "group": "ISO de d\u00e9marrage", "name": "Rescuezilla (clonage)", "sizeMB": 1300, "default": true, "target": "ventoy", "dest": "ISO\\Rescue\\rescuezilla.iso", "source": {"type": "github", "repo": "rescuezilla/rescuezilla", "asset": ["(?i)64bit.*\\.iso$", "(?i)\\.iso$"]}},
   {"id": "iso_memtest", "group": "ISO de d\u00e9marrage", "name": "Memtest86+ (page memtest.org)", "sizeMB": 0, "default": false, "target": "ventoy", "dest": "ISO\\Rescue\\memtest86plus.iso", "note": "Les binaires ne sont plus publi\u00e9s sur GitHub. Prends l'ISO 64 bits et renomme-la memtest86plus.iso. Depuis la v9.00 elle est sign\u00e9e, mais pas par Microsoft : Secure Boot peut la bloquer.", "source": {"type": "page", "url": "https://www.memtest.org/"}},
@@ -1639,7 +1639,11 @@ function Install-TKUsbComponent {
         $html = (Get-TKHttp).GetStringAsync($C.source.page).GetAwaiter().GetResult()
         $m = [regex]::Match($html, $C.source.pattern)
         if (-not $m.Success) { throw "Lien introuvable sur $($C.source.page) (la page a peut-être changé)" }
-        $url = $m.Value; $name = Split-Path $url -Leaf
+        $url = [System.Net.WebUtility]::HtmlDecode($m.Value)
+        if ($url -notmatch '^https?://') { $url = ([uri]::new([uri]$C.source.page, $url)).AbsoluteUri }
+        # Certains sites imposent un compte a rebours avant d'accepter le lien a jeton
+        if ($C.source.delaySec) { Set-TKStatus "$($C.name) : attente de $($C.source.delaySec) s imposée par le site..."; Start-Sleep -Seconds ([int]$C.source.delaySec) }
+        $name = Split-Path ($url -replace '\?.*$', '') -Leaf
         $v = [regex]::Match($name, '\d+(\.\d+)+'); if ($v.Success) { $ver = $v.Value }
     }
     $isZip = [bool]$C.extract -or ($name -match '\.zip$')
